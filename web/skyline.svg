@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 118" fill="none">
+ <defs>
+  <g id="tree"><path d="M7 25V5" stroke="#90c4f8" stroke-width="2"/><path d="M7 15c-10 0-8-15 0-15s10 15 0 15" fill="#4895d9"/></g>
+  <g id="wheel"><circle r="10.5" fill="#0b2649"/><circle r="6.2" fill="#e1f3fc"/><circle r="3" fill="#476082"/></g>
+  <g id="turret"><path d="M0 0V-22H9V0" fill="#c6e8ff"/><path d="M5-22v-12" stroke="#e0f2ff"/><path d="M-1-21l6-11 5 11" fill="#67aeeb"/><path d="M3-17h3v5H3z" fill="#265f9c"/></g>
+  <g id="house"><path d="M0 30V9L12 0l11 9v21" fill="#317cca"/><path d="M4 13h3v5H4zm10 0h3v5h-3z" fill="#81b6e4"/></g>
+  <g id="tramdoor"><path d="M0 0h24v43H0z" fill="#0b2649"/><path d="M3 3h8v29H3zm10 0h8v29h-8z" fill="#80bfe6"/><path d="M4 36h5m5 0h5" stroke="#cfdef2" stroke-width="1.5"/></g>
+ </defs>
+ <!-- Malé Karpaty and the roofs on the left bank -->
+ <path d="M0 115c50-23 74-8 103-29 31-23 60-13 96-25 43-14 66 13 117 11 15-1 35-7 55-16 46-22 81-3 116 6s51 6 94-7c55-16 82 25 120 29l59 4v30H0" fill="#2069b6"/>
+ <path d="M23 118c66-30 89 1 152-26 44-18 83 5 110-5 60-23 88 4 169 4v27H23" fill="#154e98"/>
+ <g transform="translate(78 84)">
+  <path d="M0 0v-26l64-3v26z" fill="#9ccff5"/>
+  <path d="M0-27l9-10h48l8 9" fill="#70ace1"/>
+  <path d="M9-20h44M9-11h44" stroke="#3268ad" stroke-width="5" stroke-dasharray="3 5"/>
+  <use href="#turret" x="9" y="-19"/><use href="#turret" x="49" y="-19"/>
+  <use href="#turret" x="-4" y="-9"/><use href="#turret" x="60" y="-9"/>
+  <path d="M-28 15l15-14L1-2V-5h64v4l15 5 18 11" fill="#5a9edc"/>
+  <path d="M22-1v-5q6-7 12 0v5" fill="#3268ad"/>
+ </g>
+ <path d="M29 111h147l16 7H3z" fill="#3c84c1"/>
+ <use href="#tree" x="67" y="88"/><use href="#tree" x="133" y="87"/><use href="#tree" x="145" y="92"/>
+ <use href="#house" x="153" y="78"/><use href="#house" x="171" y="78"/><use href="#house" x="199" y="75"/>
+ <path d="M181 98V72h9V57h9v16l13 7v18" fill="#9bc7eb"/><path d="M188 58l6-22 7 22" fill="#c2e8fc"/><path d="M194 29v15" stroke="#ffcd40" stroke-width="1.5"/>
+ <!-- Most SNP and the UFO observation deck -->
+ <path d="M209 94l116-64 111 64m-186 0 75-64 72 64m-113 0 41-64 34 64" stroke="#76b4e8" stroke-width="1.55"/>
+ <path d="M313 116l16-88m-2 88 9-88" stroke="#d3edff" stroke-width="6"/>
+ <path d="M116 95h334M143 100h302" stroke="#bfe7ff" stroke-width="3"/>
+ <path d="M135 101v16m76-16v16m61-16v16m111-16v16" stroke="#91c5f8" stroke-width="4"/>
+ <path d="M304 23q28-16 55 0l-10 7h-35z" fill="#daefff"/>
+ <path d="M305 23h53" stroke="#0f4487" stroke-width="3"/>
+ <path d="M331 13V5" stroke="#fdd048" stroke-width="2"/>
+ <path d="M250 21h23m-12-5h26m97 14h30m-20 5h16M689 31h29m-65-5h49" stroke="#72b4ef" stroke-linecap="round" stroke-width="2.5"/>
+ <!-- The low-floor tram -->
+ <path d="M402 58l-20-19 25-16 21 15-21 20m-10-35h21M350 21h154" stroke="#cfe9ff" stroke-width="2.6" stroke-linejoin="round"/>
+ <path d="M346 58V53h75v5" fill="#98c9e8"/>
+ <path d="M323 113V72q0-13 13-13h182l17 19v35z" fill="#ed5b43"/>
+ <path d="M324 90v-17q0-10 11-10h175v28" fill="#102b55"/>
+ <path d="M327 113h203m-205-15h189" stroke="#fff5db" stroke-width="4"/>
+ <path d="M361 66h23v21h-23zm26 0h22v21h-22zm41 0h26v21h-26z" fill="#75b0db"/>
+ <path d="M368 85l10-17m16 17 10-17m33 17 10-17" stroke="#b8d7f0" stroke-width="3"/>
+ <use href="#tramdoor" x="331" y="65"/>
+ <path d="M414 61h10v51h-10z" fill="#344764"/>
+ <path d="M417 61v51m4-51v51" stroke="#62778d" stroke-width="1.5"/>
+ <circle cx="371" cy="113" r="6" fill="#0b2649"/>
+ <!-- Blue and amber regional bus -->
+ <path d="M486 44v-7l5-3h108l11 10" fill="#b9def7"/>
+ <path d="M457 110V53q0-11 11-11h191q12 0 14 12l6 33v24H457" fill="#fff7e2"/>
+ <path d="M457 88V54q0-9 12-9h187q9 0 12 9l8 33z" fill="#112d55"/>
+ <path d="M457 96h166l9-5h47v20H457" fill="#ffc739"/>
+ <path d="M457 96h138l-14 14H457z" fill="#0a84c9"/>
+ <path d="M458 89h140m31 0h48" stroke="#fff7e2" stroke-width="3"/>
+ <path d="M462 51h20v31h-20zm23 0h30v31h-30zm33 0h23v31h-23zm54 0h29v31h-29zm32 0h17v31h-17z" fill="#7fbfe7"/>
+ <path d="M627 56h39l6 27h-45z" fill="#95ceee"/>
+ <path d="M488 82l20-31h6l-20 31zm94 0 19-30v9l-13 21zm50 0 16-26h9l-17 26z" fill="#d5ecff"/>
+ <path d="M632 50h20m4 0h4" stroke="#ffcb42" stroke-width="3"/>
+ <use href="#tramdoor" x="544" y="51"/>
+ <path d="M544 93h24v14h-24z" fill="#102745"/><path d="M555 61v46" stroke="#647a90" stroke-width="1.5"/>
+ <path d="M629 61v47h-21V61h21z" fill="#122849"/><path d="M610 63h7v36h-7zm10 0h6v36h-6z" fill="#81b8df"/>
+ <path d="M670 94h8m-43 0h7" stroke="#fff9db" stroke-width="4"/>
+ <path d="M646 100h17m10-43h10v13" stroke="#0b2649" stroke-width="3"/>
+ <use href="#wheel" x="494" y="107"/><use href="#wheel" x="586" y="107"/>
+ <g transform="translate(707 50)">
+  <path d="M14 22v47" stroke="#a8d7fb" stroke-width="4"/>
+  <rect x="1" y="1" width="26" height="27" rx="3" fill="#ffca37"/>
+  <path d="M8 9q0-2 2-2h8q2 0 2 2v10H8zm2 10v3m8-3v3" stroke="#162b55" stroke-width="2.4"/>
+  <path d="M8 14h12" stroke="#162b55" stroke-width="2"/>
+  <path d="M17 33h12v17H17z" fill="#d1efff"/>
+  <path d="M19 36h8m-8 4h8m-8 4h8" stroke="#1565b6" stroke-width="1.5"/>
+ </g>
+ <path d="M245 117h515" stroke="#f5fbff" stroke-width="2"/>
+</svg>
