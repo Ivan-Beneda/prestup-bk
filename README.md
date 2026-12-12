@@ -13,7 +13,7 @@
 1. **Vyskúšajte prestup bez sťahovania.** Úvodná sieť má vymyslené názvy, linky aj časy. Na trase Javorové – Brehov pri odchode od 07:00 zmeňte rezervu z troch na osem minút a vyhľadajte spojenie. Výhodnejší bude priamy autobus.
 2. **Na cestu v kraji zvoľte Načítať poriadky IDS BK.** Prehliadač stiahne dva verejné súbory GTFS priamo z ArcGIS. Pri poslednej kontrole mali spolu približne 8 MB. Ak dostupné dáta nepokrývajú dnešok, aplikácia ukáže obdobie platnosti a zvolený náhradný dátum.
 3. **Zadajte obec alebo zastávku.** Vyhľadávanie rozumie aj textu bez diakritiky, skratke BA a názvu Nivy. Návrh potvrďte kliknutím alebo šípkami a Enterom. Zvoľte dátum, čas, najviac dva prestupy a rezervu navyše k odhadu presunu.
-4. **Porovnajte možnosti.** Každé hľadanie pokrýva šesť hodín odchodov. Pri nočnej ceste znamená `+1` nasledujúci deň. Po otvorení mapy vyberte zastávku zo zoznamu a skontrolujte jej polohu.
+4. **Porovnajte možnosti.** Každé hľadanie pokrýva šesť hodín odchodov. Pri nočnej ceste znamená `+1` nasledujúci deň. Aj po poslednom dni premávky môžete vyhľadať zostávajúce nočné odchody. Pri jesennom posune hodín rozlíšite prvý výskyt času podľa A (UTC+2) a druhý podľa B (UTC+1). Po otvorení mapy vyberte zastávku zo zoznamu a skontrolujte jej polohu.
 
 ## Čo výsledok znamená
 
@@ -43,6 +43,6 @@ Priečinok `web/` obsahuje statickú aplikáciu. Výpočty aj rozbalenie GTFS pr
 
 ## English
 
-Choose **Load IDS BK timetables** to download the regional and city schedules directly from ArcGIS. The initial practice network is fictional. Select the stops, departure date and time, transfer limit and an extra interchange buffer. Open the stop diagram or print a journey. Buses, trams and trolleybuses are included. Trains, fares, live delays and disruption alerts are outside the planner’s scope.
+Choose **Load IDS BK timetables** to download the regional and city schedules directly from ArcGIS. The initial practice network is fictional. Select the stops, departure date and time, transfer limit and an extra interchange buffer. Open the stop diagram or print a journey. Overnight departures remain searchable after the final service day. When clocks go back, A (UTC+2) and B (UTC+1) distinguish the first and second occurrences of the same time. Buses, trams and trolleybuses are included. Trains, fares, live delays and disruption alerts are outside the planner’s scope.
 
 Search terms stay in the browser. Closing the tab releases the in-memory timetable. This independent, AI-assisted portfolio project is unaffiliated with IDS BK and operators. Adapted Bratislava transit data by [Dopravný podnik Bratislava, a. s.](https://www.arcgis.com/home/item.html?id=aba12fd2cbac4843bc7406151bc66106) is credited under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

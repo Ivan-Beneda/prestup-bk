@@ -53,6 +53,10 @@ async function check(name, callback, options = {}) {
     timezoneId: 'Europe/Bratislava',
     ...options,
   });
+  if (process.env.LIVE_GTFS !== '1')
+    await context.route('**/*', (route) =>
+      new URL(route.request().url()).origin === base.origin ? route.continue() : route.abort()
+    );
   const page = await context.newPage();
   page.setDefaultTimeout(11000);
   page.on('pageerror', (error) => failures.push(name + ' · ' + error.message));
@@ -90,7 +94,12 @@ async function intercept(context, apply) {
       if (mode === 'blocked') return route.abort('failed');
       if (mode === 'delayed')
         return new Promise((resolve) => setTimeout(resolve, 2000)).then(() => route.abort().catch(() => {}));
-      const range = mode === 'expired' ? { start: '20200101', end: '20200131' } : times;
+      const range =
+        typeof mode === 'object'
+          ? mode
+          : mode === 'expired'
+            ? { start: '20200101', end: '20200131' }
+            : times;
       return route.fulfill({
         status: 200,
         contentType: 'application/zip',
@@ -159,6 +168,11 @@ try {
       await ready(page);
       assert.equal(await page.locator('#date').inputValue(), shift(today, 1));
       assert.equal(await page.locator('#time').inputValue(), '05:50');
+      await page.locator('#date').fill(shift(today, 181));
+      await page.locator('#time').fill('00:01');
+      await search(page);
+      assert.deepEqual(await lines(page), ['DN1']);
+      assert.match(await page.locator('#notices').innerText(), /Iba nočné spoje/);
       await page.locator('[data-lang=en]').click();
       assert.equal(await page.locator('html').getAttribute('lang'), 'en');
       assert.equal(new URL(page.url()).search, '?lang=en');
@@ -293,10 +307,74 @@ try {
       assert.equal(await page.locator('#date').inputValue(), '2020-01-31');
       assert.match(await page.locator('#notices').innerText(), /Today is outside/);
       assert.match(await page.locator('#notices').innerText(), /31 Jan 2020/);
+      assert.equal(await page.locator('#date').getAttribute('max'), '2020-02-01');
+      await click(page, 'coverage');
+      assert.match(await page.locator('dialog').innerText(), /Final overnight departure · 1 Feb 2020 · 00:40/);
+      await page.keyboard.press('Escape');
+      await page.locator('#time').fill('18:01');
+      await search(page, 'official');
+      await click(page, 'next-window');
+      await ready(page, 'official');
+      assert.equal(await page.locator('#date').inputValue(), '2020-02-01');
+      assert.equal(await page.locator('#time').inputValue(), '00:01');
+      assert.deepEqual(await lines(page), ['RN', 'T3']);
+      assert.match(await page.locator('#notices').innerText(), /Only overnight services/);
+      assert.match(await page.locator('#notices').innerText(), /00:10/);
+      assert.equal(await page.locator('[data-action="next-window"]').isDisabled(), true);
+      await page.locator('#time').fill('00:10');
+      await search(page, 'official');
+      assert.deepEqual(await lines(page), ['RN', 'T3']);
       await click(page, 'now');
       assert.match(await page.locator('#issue').innerText(), /outside/);
     }
   );
+
+  await check('Repeated 02:01 stays unambiguous in both directions and on paper', async ({ context, page }) => {
+    const autumn = {
+      start: '20261024',
+      end: '20261025',
+      trips: [
+        ['early', 'N1', 'all', [['m', '26:10:15'], ['b', '26:40:00']]],
+        ['late', 'N2', 'all', [['m', '27:10:15'], ['b', '27:40:00']]],
+      ],
+    };
+    await intercept(context, (id) => (id === 'region' ? autumn : 'blocked'));
+    await go(page, 'en');
+    await click(page, 'official');
+    await ready(page, 'official');
+    await page.locator('#date').fill('2026-10-24');
+    await page.locator('#time').fill('21:01');
+    await search(page, 'official');
+    assert.deepEqual(await lines(page), ['N1']);
+    const windowStart = () => page.locator('.results-head time').first().getAttribute('datetime');
+    const before = Date.parse(await windowStart());
+    await click(page, 'next-window');
+    await ready(page, 'official');
+    assert.equal(Date.parse(await windowStart()) - before, 21600000);
+    assert.deepEqual(await lines(page), ['N2']);
+    assert.match(await page.locator('#connections .coverage-warning').innerText(), /second occurrence/);
+    assert.equal(await page.locator('#ride-title sup').first().innerText(), 'B');
+    assert.match(await page.locator('.print-header').textContent(), /second occurrence.*UTC\+1/);
+    await validatePrint(page);
+    await click(page, 'next-window');
+    await ready(page, 'official');
+    assert.equal(await page.locator('#time').inputValue(), '08:01');
+    await click(page, 'prev-window');
+    await ready(page, 'official');
+    assert.equal(Date.parse(await windowStart()) - before, 21600000);
+    assert.deepEqual(await lines(page), ['N2']);
+    await page.locator('[data-lang=sk]').click();
+    assert.match(await page.locator('#connections .coverage-warning').innerText(), /druhého výskytu/);
+    await page.setViewportSize({ width: 288, height: 720 });
+    await noOverflow(page);
+    await page.locator('#time').fill('02:01');
+    await search(page, 'official');
+    assert.equal(Date.parse(await windowStart()) - before, 18000000);
+    assert.deepEqual(await lines(page), ['N1']);
+    assert.match(await page.locator('#connections .coverage-warning').innerText(), /prvého výskytu/);
+    assert.deepEqual(await page.locator('.options-list .times time:first-child sup').allTextContents(), ['A', 'B']);
+    await noOverflow(page);
+  });
 
   await check('Cancelling an in-flight download keeps the example operational', async ({ context, page }) => {
     await intercept(context, () => 'delayed');

@@ -1,4 +1,4 @@
-import { local } from './clock.js';
+import { local, wallTimes } from './clock.js';
 import { icon } from './icons.js';
 export let lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'sk';
 export function setLanguage(next) {
@@ -46,10 +46,25 @@ export const sourceName = (id) =>
     : id === 'city'
       ? t('MHD Bratislava', 'Bratislava transit')
       : t('Ukážkový poriadok', 'Demo timetable');
+// Bratislava repeats 02:00–02:59 when daylight saving ends. Both readings
+// need distinct labels even when a trip starts outside the repeated hour.
+export function occurrence(sec, stamp = local(sec)) {
+  if (!stamp.time.startsWith('02:')) return '';
+  const [, second] = wallTimes(stamp.date, stamp.time);
+  return second === undefined ? '' : sec < second ? 'A' : 'B';
+}
+
 export const clock = (sec, date) => {
   const d = local(sec),
-    extra = d.date > date ? ' +1' : d.date < date ? ' −1' : '';
-  return `<time datetime="${new Date(sec * 1000).toISOString()}" title="${shortDate(d.date)}">${d.time}${d.second === '00' ? '' : '<small>:' + d.second + '</small>'}${extra ? ' <sup>' + extra.trim() + '</sup>' : ''}</time>`;
+    extra = d.date > date ? ' +1' : d.date < date ? ' −1' : '',
+    fold = occurrence(sec, d);
+  const occurrenceLabel = fold === 'B'
+    ? t('druhý výskyt', 'second occurrence')
+    : t('prvý výskyt', 'first occurrence');
+  const tag = fold
+    ? `<sup aria-hidden="true">${fold}</sup><span class="sr"> ${occurrenceLabel}</span>`
+    : '';
+  return `<time datetime="${new Date(sec * 1000).toISOString()}" title="${shortDate(d.date)}">${d.time}${d.second === '00' ? '' : '<small>:' + d.second + '</small>'}${tag}${extra ? ' <sup>' + extra.trim() + '</sup>' : ''}</time>`;
 };
 export function mode(type) {
   return type === 0

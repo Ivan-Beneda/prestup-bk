@@ -14,9 +14,10 @@ npm test
 npm run test:browser
 ```
 
-- **14 testov v Node.js.** Overujú CSV, ZIP s kompresiou aj bez nej, poškodený obsah, časové pásmo a zmeny času, sviatky, nástupištia, vyhľadanie zastávok bez diakritiky, telefonicky objednávané zastavenie, prestupy s chôdzou aj vo vozidle, nočné spoje, obmedzenia vyhľadávania a statický server.
-- **9 scenárov v Edge.** Kontrolujú ukážkovú sieť, klávesnicu, dotyk, zmenu jazyka, tlač, príklady, mapu, výpadok siete, neplatný súbor, zrušenie prenosu, starý poriadok, obnovu a vloženie v portfóliu. Prehliadač zachytí požiadavky na zdroje a odpovie vymyslenými GTFS súbormi zostavenými v pamäti. Nevyžaduje sa spojenie s ArcGIS.
-- Všetkých 23 kontrol prešlo. Test statickej stránky overuje aj to, že žiadne zadávané názvy neodchádzajú ako vyhľadávacie požiadavky.
+- **17 testov v Node.js.** Overujú CSV, ZIP s kompresiou aj bez nej, poškodený obsah, časové pásmo a zmeny času, sviatky, nástupištia, vyhľadanie zastávok bez diakritiky, telefonicky objednávané zastavenie, prestupy s chôdzou aj vo vozidle, nočné spoje, obmedzenia vyhľadávania a statický server.
+- **10 scenárov v Edge.** Kontrolujú ukážkovú sieť, klávesnicu, dotyk, zmenu jazyka, tlač, príklady, mapu, výpadok siete, neplatný súbor, zrušenie prenosu, starý poriadok, obnovu a vloženie v portfóliu. Prehliadač zachytí požiadavky na zdroje a odpovie vymyslenými GTFS súbormi zostavenými v pamäti. Nevyžaduje sa spojenie s ArcGIS.
+- Pri konci platnosti sa kontroluje posledný možný nástup po polnoci, zrušený deň, zakázaný nástup aj jarný posun hodín. V jesennom scenári odchádzajú dve linky o 02:10:15 v rôznych hodinách. Posun o šesť hodín v oboch smeroch, ručný výber, zobrazenie pri šírke 288 px a jednostranová tlač rozlišujú prvý a druhý výskyt.
+- Všetkých 27 kontrol prešlo. Test statickej stránky overuje aj to, že žiadne zadávané názvy neodchádzajú ako vyhľadávacie požiadavky.
 
 Premenná `CHANNEL` vyberá kanál Playwrightu. Predvolený je `msedge`. Pri inom prostredí je možné použiť napríklad nainštalovaný Chrome s `CHANNEL=chrome`. Premenná `QA_BASE` má obsahovať adresu priečinka aplikácie s koncovým lomítkom. Bez nej sa použije dočasný lokálny server na voľnom porte.
 

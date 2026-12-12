@@ -141,6 +141,58 @@ test('previous service day and following day are searched across midnight', asyn
   assert.equal(local(prior.arrival).time, '00:54');
 });
 
+test('the last overnight departure extends search without extending the service calendar', async () => {
+  const n = await pair(),
+    to = identify(n, 'Bratislava, Most SNP');
+  assert.equal(n.view.dates.at(-1), '2027-03-31');
+  assert.equal(n.view.lastSearchDate, '2027-04-01');
+  assert.deepEqual(n.view.feeds.map((f) => local(f.overnightUntil).time), ['00:10', '00:40']);
+  const trip = run(n, { to, date: '2027-04-01', time: '00:01' })[0];
+  assert.deepEqual(lines(trip), ['RN', 'T3']);
+  assert.equal(trip.legs[0].day, '2027-03-31');
+  assert.equal(local(trip.arrival).date, '2027-04-01');
+  const cancelled = await single({ exceptions: [['all', '20270331', 2]] });
+  assert.equal(cancelled.view.dates.at(-1), '2027-03-30');
+  assert.equal(cancelled.view.lastSearchDate, '2027-03-31');
+});
+
+test('the last boarding date excludes arrivals and restricted pickups and respects DST', async () => {
+  const calls = [
+    ['a', '23:57:00'],
+    ['m', '24:05:00', 1],
+    ['s', '24:10:00', 2],
+    ['b', '24:19:00'],
+  ];
+  const network = await single({ trips: [['late', 'R', 'all', calls]] });
+  assert.equal(network.view.feeds[0].overnightUntil, null);
+  assert.equal(network.view.lastSearchDate, '2027-03-31');
+  const spring = await single({
+    start: '20260328',
+    end: '20260328',
+    trips: [['long', 'N', 'all', [['a', '47:10:00', 3], ['b', '47:30:00']]]],
+  });
+  assert.equal(spring.view.lastSearchDate, '2026-03-30');
+  assert.equal(local(spring.view.feeds[0].overnightUntil).time, '00:10');
+  assert.deepEqual(lines(run(spring, { date: '2026-03-30', time: '00:10' })[0]), ['N']);
+});
+
+test('autumn windows advance exactly six elapsed hours, manual ambiguous inputs choose the first', async () => {
+  const net = createNetwork([await demo('2026-10-25')]);
+  const q = { ...regular, to: 8, date: '2026-10-25', time: '02:01' };
+  const [first, second] = wallTimes(q.date, q.time);
+  const previous = plan(net, { ...q, date: '2026-10-24', time: '21:01' });
+  assert.equal(previous.firstEnd, second);
+  assert.equal(plan(net, q).start, first);
+  assert.equal(plan(net, { ...q, instant: previous.start }).start, first);
+  const next = plan(net, { ...q, instant: previous.firstEnd });
+  assert.equal(next.start - previous.start, 21600);
+  assert.equal(next.start, second);
+  assert.equal(next.repeatedHour, true);
+  assert.equal(next.firstEnd, wallTimes(q.date, '08:01')[0]);
+  assert.equal(local(next.journeys[0].departure).time, '02:06');
+  assert.equal(next.journeys[0].departure - next.start, 300);
+});
+
 test('an explicit through service changes line without consuming a transfer', async () => {
   const trips = [
     [

@@ -99,7 +99,7 @@ function put(query) {
   fields.to.set(places[query.to]);
   const dates = state.view.dates;
   $('#date').min = dates[0];
-  $('#date').max = dates.at(-1);
+  $('#date').max = state.view.lastSearchDate;
   for (const key of ['date', 'time', 'changes', 'minutes']) {
     $('#' + key).value = query[key];
     $('#' + key).removeAttribute('aria-invalid');
@@ -189,7 +189,7 @@ function route(query, reveal = false) {
   }
   worker.postMessage({ kind: 'plan', token: state.token, query });
 }
-function searchNow() {
+function searchNow(instant) {
   if (!state.view || state.phase) return;
   const q = fieldValues();
   if (q.from === undefined || q.to === undefined)
@@ -198,7 +198,7 @@ function searchNow() {
       q.from === undefined ? $('#from') : $('#to')
     );
   if (q.from === q.to) return issue(t('Zvoľte dve rôzne zastávky.', 'Choose two different stops.'), $('#to'));
-  if (!q.date || q.date < state.view.dates[0] || q.date > state.view.dates.at(-1))
+  if (!q.date || q.date < state.view.dates[0] || q.date > state.view.lastSearchDate)
     return issue(
       t('Dátum je mimo dostupného obdobia poriadku.', 'Date is outside the available timetable.'),
       $('#date')
@@ -214,18 +214,24 @@ function searchNow() {
     );
   fields.from.close();
   fields.to.close();
+  if (instant !== undefined) q.instant = instant;
   route(q, matchMedia('(max-width: 860px)').matches);
 }
 
-const currentMinute = () => local(Math.ceil(Date.now() / 60000) * 60);
+function currentMinute() {
+  const instant = Math.ceil(Date.now() / 60000) * 60;
+  return { ...local(instant), instant };
+}
 function install(view, official, failures) {
   const previous = state.view?.places;
   const old = state.query;
   const examples = recommended(view);
   let initial = examples[0];
   const now = currentMinute();
-  if (official && initial.date === now.date) initial = { ...initial, time: now.time };
-  if (official && state.official && old && previous && view.dates.includes(old.date)) {
+  if (official && initial.date === now.date) initial = { ...initial, time: now.time, instant: now.instant };
+  const keepDate =
+    old && (view.dates.includes(old.date) || (old.date > view.dates.at(-1) && old.date <= view.lastSearchDate));
+  if (official && state.official && previous && keepDate) {
     const from = view.places.find((p) => p.title === previous[old.from].title);
     const to = view.places.find((p) => p.title === previous[old.to].title);
     if (from && to && from.id !== to.id) initial = { ...old, from: from.id, to: to.id };
@@ -387,8 +393,9 @@ function page(delta, button) {
   announce(t('Strana ', 'Page ') + (n + 1));
 }
 function moveWindow(delta) {
-  const shifted = local(state.result.start + delta * 21600);
-  route({ ...state.query, date: shifted.date, time: shifted.time }, true);
+  const instant = state.result.start + delta * (state.result.firstEnd - state.result.start);
+  const { date, time } = local(instant);
+  route({ ...state.query, date, time, instant }, true);
 }
 function selectPoint(button) {
   const journey = state.result.journeys[state.picked];
@@ -464,7 +471,7 @@ app.addEventListener('click', (event) => {
       $('#date').value = now.date;
       $('#time').value = now.time;
       edit();
-      searchNow();
+      searchNow(now.instant);
       break;
     }
     case 'prev-page':

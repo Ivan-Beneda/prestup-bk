@@ -225,7 +225,7 @@ function describe(network, event) {
   return { departure: event.dep, arrival: event.arrival, changes: event.changes, legs };
 }
 
-export function plan(network, { from, to, date, time, changes = 2, minutes = 3 }) {
+export function plan(network, { from, to, date, time, changes = 2, minutes = 3, instant }) {
   if (
     !Number.isInteger(from) ||
     !Number.isInteger(to) ||
@@ -238,7 +238,9 @@ export function plan(network, { from, to, date, time, changes = 2, minutes = 3 }
     throw Error('parameters');
   const instants = wallTimes(date, time);
   if (!instants.length) throw Error('wall-time');
-  const start = instants[0],
+  // A manually entered wall time defaults to its first occurrence. Navigation
+  // and "now" can also identify the exact instant in the repeated autumn hour.
+  const start = instants.includes(instant) ? instant : instants[0],
     firstEnd = start + windowHours * 3600,
     end = firstEnd + maxDuration;
   const chains = instances(network, date, start, end);

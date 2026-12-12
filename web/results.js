@@ -1,4 +1,4 @@
-import { local } from './clock.js';
+import { local, wallTimes } from './clock.js';
 import { diagram } from './diagram.js';
 import { icon } from './icons.js';
 import { panel } from './shell.js';
@@ -10,6 +10,7 @@ import {
   duration,
   h,
   lineClass,
+  occurrence,
   shortDate,
   sourceName,
   t,
@@ -50,18 +51,40 @@ function paging(state) {
 function windowControls(state) {
   const { view, result } = state;
   const canBack = local(result.start - 21600).date >= view.dates[0];
-  const canGo = local(result.firstEnd).date <= view.dates.at(-1);
+  const canGo =
+    local(result.firstEnd).date <= view.dates.at(-1) ||
+    view.feeds.some((f) => f.overnightUntil !== null && result.firstEnd <= f.overnightUntil);
   return `<div class="windows">
   <button data-action="prev-window" ${canBack ? '' : 'disabled'}>${icon('back')}${t('O 6 h skôr', '6 h earlier')}</button>
   <button data-action="next-window" ${canGo ? '' : 'disabled'}>${t('O 6 h neskôr', '6 h later')}${icon('forward')}</button>
  </div>`;
 }
 
+function clockNote(result, until) {
+  // A search and its journeys span at most ten hours, across at most two dates.
+  const dates = new Set([local(result.start).date, local(until).date]);
+  for (const date of dates) {
+    const [early, late] = wallTimes(date, '02:00');
+    if (late === undefined || result.start >= late + 3600 || until < early) continue;
+    const legend = t(
+      'Pri zmene času označuje A prvú hodinu od 02:00 (UTC+2) a B druhú (UTC+1).',
+      'When clocks go back, A marks the first 02:00 hour (UTC+2) and B the second (UTC+1).'
+    );
+    if (!result.repeatedHour) return legend;
+    const start = occurrence(result.start) === 'B'
+      ? t('Hľadáme od druhého výskytu zvoleného času.', 'Results start at the second occurrence.')
+      : t('Hľadáme od prvého výskytu zvoleného času.', 'Results start at the first occurrence.');
+    return start + ' ' + legend;
+  }
+  return '';
+}
+
 export function connections(state) {
   const { result, page, picked, query } = state;
   const date = query.date;
-  const repeated = result.repeatedHour
-    ? `<div class="coverage-warning" role="status">${icon('alert')}${t('Tento čas nastáva dvakrát. Hľadáme od jeho prvého výskytu.', 'This clock time occurs twice. Results start at the first occurrence.')}</div>`
+  const note = clockNote(result, Math.max(result.firstEnd, ...result.journeys.map((j) => j.arrival)));
+  const repeated = note
+    ? `<div class="coverage-warning" role="status">${icon('alert')}${note}</div>`
     : '';
   const top = `<div class="result-meta">${dayLabel(date)} <span>·</span> ${span(result, date)}</div>`;
   if (!result.journeys.length) {
@@ -185,7 +208,9 @@ export function detail(state) {
   ${feeds.map((f) => sourceName(f.id) + ' ' + shortDate(f.start) + ' – ' + shortDate(f.end)).join(' · ')}
   <br>${t('Stiahnuté', 'Downloaded')} ${shortDate(local(feeds[0].fetched).date)} · www.idsbk.sk/system/open-data/${cityCredit}`
     : `<strong>${t('UKÁŽKA · NEPLATÍ NA CESTOVANIE', 'DEMO · NOT FOR TRAVEL')}</strong>`;
-  return `<div class="print-only print-header"><b>Prestup BK</b>${shortDate(date)} · ${t('miestny čas Bratislavy', 'Bratislava local time')}<p>${printed}</p></div>
+  const change = clockNote(result, journey.arrival);
+  const searchStamp = change ? `<p>${t('Odchod od', 'Depart from')} ${clock(result.start, date)} · ${change}</p>` : '';
+  return `<div class="print-only print-header"><b>Prestup BK</b>${shortDate(date)} · ${t('miestny čas Bratislavy', 'Bratislava local time')}${searchStamp}<p>${printed}</p></div>
  <div class="detail-head">
   <div><h2 id="ride-title"><span class="sr">${t('Vybrané spojenie', 'Selected journey')} </span>${tripTimes(journey, date)}</h2>
   <div class="result-meta">${duration(journey.arrival - journey.departure)} <span>·</span> ${changeCount(journey.changes)}</div></div>

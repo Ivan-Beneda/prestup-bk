@@ -1,3 +1,5 @@
+import { local, serviceRuns, zero } from './clock.js';
+
 export function fold(value) {
   return value
     .normalize('NFD')
@@ -36,6 +38,32 @@ function display(source, name) {
   return full;
 }
 
+// The last service day may run past midnight. Check the preceding day too,
+// since a 47:xx departure can cross two local dates on a spring DST weekend.
+function overnightUntil(feed) {
+  const { dep, gate } = feed.calls;
+  let last = null;
+  for (const date of feed.dates.slice(-2)) {
+    const base = zero(date);
+    for (const service of feed.services) {
+      if (!serviceRuns(service, date)) continue;
+      for (const trip of service.trips) {
+        // Skip the terminus and calls with no pickup or telephone booking.
+        for (let i = trip.last - 1; i >= trip.first; i--) {
+          const departure = base + dep[i];
+          if (last !== null && departure <= last) break;
+          const pickup = gate[i] & 3;
+          if (pickup === 0 || pickup === 3) {
+            last = departure;
+            break;
+          }
+        }
+      }
+    }
+  }
+  return last !== null && local(last).date > feed.end ? last : null;
+}
+
 export function createNetwork(feeds) {
   const platforms = [],
     places = [],
@@ -70,16 +98,17 @@ export function createNetwork(feeds) {
     return { id, title, aliases: [...aliases], sources: [...sources], zones: [...zone].sort() };
   });
   const dates = [...new Set(feeds.flatMap((f) => f.dates))].sort();
-  const meta = feeds.map(({ id, counts, start, end, version, fetched, dates }) => ({
-    id,
-    counts,
-    start,
-    end,
-    version,
-    fetched,
-    dates,
-  }));
-  return { feeds, platforms, places, view: { places: publicPlaces, dates, feeds: meta } };
+  const meta = feeds.map((feed) => {
+    const { id, counts, start, end, version, fetched, dates } = feed;
+    return { id, counts, start, end, version, fetched, dates, overnightUntil: overnightUntil(feed) };
+  });
+  let lastSearchDate = dates.at(-1);
+  for (const { overnightUntil } of meta) {
+    if (overnightUntil === null) continue;
+    const date = local(overnightUntil).date;
+    if (date > lastSearchDate) lastSearchDate = date;
+  }
+  return { feeds, platforms, places, view: { places: publicPlaces, dates, feeds: meta, lastSearchDate } };
 }
 
 // Keep the searchable index in the UI thread, so suggestions never leave

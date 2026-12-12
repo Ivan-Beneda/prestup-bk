@@ -1,5 +1,5 @@
 import { local } from './clock.js';
-import { t, h, lang, sourceName, shortDate, link } from './display.js';
+import { t, h, lang, sourceName, shortDate, occurrence, link } from './display.js';
 import { publicLinks } from './sources.js';
 import { icon } from './icons.js';
 
@@ -130,17 +130,30 @@ export function sourceBar({ view, official, phase, failures, refreshFailed }) {
   return (official ? normal : demo) + troubleBox;
 }
 
+function overnightStamp(sec) {
+  const stamp = local(sec);
+  const { date, time, second } = stamp;
+  const fold = occurrence(sec, stamp);
+  const offset = fold === 'B' ? ' UTC+1' : fold === 'A' ? ' UTC+2' : '';
+  return shortDate(date) + ' · ' + time + (second === '00' ? '' : ':' + second) + offset;
+}
+
 export function coverageNotices(view, date) {
   const today = local().date,
     notes = [];
   for (const f of view.feeds) {
-    if (f.id === 'demo') continue;
-    const span = shortDate(f.start) + ' – ' + shortDate(f.end);
-    if (!f.dates.includes(today))
+    const real = f.id !== 'demo',
+      todayCovered = f.dates.includes(today),
+      span = shortDate(f.start) + ' – ' + shortDate(f.end);
+    if (real && !todayCovered)
       notes.push(
-        `${sourceName(f.id)} · ${t('Bez pokrytia na dnešok. Dáta pre obdobie', 'Today is outside the available timetable. Service range')} ${span}.`
+        `${sourceName(f.id)} · ${t('Dnešok nie je v kalendári premávky. Obdobie', 'Today is outside the service calendar. Service range')} ${span}.`
       );
-    else if (!f.dates.includes(date))
+    if (f.overnightUntil !== null && date > f.end && date <= local(f.overnightUntil).date)
+      notes.push(
+        `${sourceName(f.id)} · ${t('Iba nočné spoje z predošlých dní premávky. Posledný odchod', 'Only overnight services from earlier days. Last departure')} ${overnightStamp(f.overnightUntil)}.`
+      );
+    else if (real && todayCovered && !f.dates.includes(date))
       notes.push(
         `${sourceName(f.id)} · ${t('Pre vybraný deň nemáme celý poriadok. Dostupné obdobie', 'No full timetable on the selected day. Service range')} ${span}.`
       );
@@ -167,6 +180,7 @@ export function about(view, onlyCoverage = false) {
           const fetched = local(f.fetched);
           return `<section><h3>${sourceName(f.id)}</h3>
    <p><strong>${shortDate(f.start)} – ${shortDate(f.end)}</strong> · ${f.counts.routes} ${t('liniek', 'routes')}</p>
+   ${f.overnightUntil === null ? '' : '<p>' + t('Posledný nočný odchod', 'Final overnight departure') + ' · ' + overnightStamp(f.overnightUntil) + '</p>'}
    <p>${t('Stiahnuté', 'Downloaded')} ${shortDate(fetched.date)} · ${fetched.time}
     ${f.version ? ' · ' + t('Verzia ', 'Version ') + h(f.version) : ''}</p></section>`;
         })
