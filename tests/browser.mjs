@@ -312,7 +312,7 @@ try {
     'Mobile widths, touch stop selection, expanded and collapsed detail',
     async ({ page }) => {
       await go(page);
-      for (const w of [320, 360, 375, 390, 430, 611, 621, 730, 860, 861, 900, 930, 980, 1024, 1200, 1440]) {
+      for (const w of [288, 300, 320, 360, 375, 390, 430, 611, 621, 730, 860, 861, 900, 930, 980, 1024, 1200, 1440]) {
         await page.setViewportSize({ width: w, height: 820 });
         await noOverflow(page);
       }
