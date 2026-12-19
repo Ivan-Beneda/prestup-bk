@@ -1,3 +1,4 @@
+import { readiness, timing } from './changes.js';
 import { local, wallTimes } from './clock.js';
 import { diagram } from './diagram.js';
 import { icon } from './icons.js';
@@ -49,6 +50,7 @@ function paging(state) {
 }
 
 function windowControls(state) {
+  if (state.recovery) return '';
   const { view, result } = state;
   const canBack = local(result.start - 21600).date >= view.dates[0];
   const canGo =
@@ -83,17 +85,24 @@ export function connections(state) {
   const { result, page, picked, query } = state;
   const date = query.date;
   const note = clockNote(result, Math.max(result.firstEnd, ...result.journeys.map((j) => j.arrival)));
-  const repeated = note
+  const repeated = recoveryHeader(state) + (note
     ? `<div class="coverage-warning" role="status">${icon('alert')}${note}</div>`
-    : '';
-  const top = `<div class="result-meta">${dayLabel(date)} <span>·</span> ${span(result, date)}</div>`;
+    : '');
+  // The strict search begins one second later. Show the real departure to the
+  // traveller, with an explicit exclusive start, not a fictional 07:28:01.
+  const range = state.recovery?.extra === 0
+    ? t('po ', 'after ') + clock(result.start - 1, date) + ' – ' + clock(result.firstEnd - 1, date)
+    : span(result, date);
+  const top = `<div class="result-meta">${dayLabel(date)} <span>·</span> ${range}</div>`;
   if (!result.journeys.length) {
     return (
       repeated +
       `<div class="empty">
    <h2 tabindex="-1">${t('V tomto čase sme nenašli spojenie', 'No journey found in this time window')}</h2>
    ${top}
-   <p>${t('Skúste iný čas alebo povoľte viac prestupov. Hľadáme cesty do 4 hodín a najviac s dvoma prestupmi. Vlaky nie sú zahrnuté.', 'Try another time or allow more changes. We consider journeys up to 4 hours with at most two changes. Trains are not included.')}</p>
+   <p>${state.recovery
+     ? t('Z tohto miesta už v ďalších šiestich hodinách nevyšlo žiadne spojenie. Vráťte sa na pôvodnú cestu alebo vyhľadajte spojenie zo všetkých nástupíšť.', 'No onward service was found from this point in the next six hours. Return to your journey or search all boarding points.')
+     : t('Skúste iný čas alebo povoľte viac prestupov. Hľadáme cesty do 4 hodín a najviac s dvoma prestupmi. Vlaky nie sú zahrnuté.', 'Try another time or allow more changes. We consider journeys up to 4 hours with at most two changes. Trains are not included.')}</p>
    ${windowControls(state)}
    <button class="text-btn" data-action="examples">${icon('list')}${t('Vyskúšať inú trasu', 'Try a different route')}</button>
   </div>`
@@ -106,7 +115,7 @@ export function connections(state) {
       return options(trip, date, index, picked === index);
     })
     .join('');
-  const heading = t('Spojenia', 'Journeys');
+  const heading = state.recovery ? t('Ďalšie spoje', 'Later departures') : t('Spojenia', 'Journeys');
   return (
     repeated +
     `<div class="columns">
@@ -142,7 +151,57 @@ function stopsBetween(leg, date) {
  </details>`;
 }
 
-function legView(leg, index, journey, date, number) {
+function transferTimes(journey, index, state, number) {
+  const { wait, walk, buffer, spare, point } = timing(journey, index, state.query.minutes);
+  const metres = journey.legs[index].change.metres;
+  const scale = 100 / wait;
+  const parts = [
+    ['foot', walk, t('Presun', 'Walk')],
+    ['margin', buffer, t('Rezerva', 'Buffer')],
+    ['left', spare, t('Navyše', 'Spare')],
+  ];
+  let cursor = 0;
+  const bars = parts.map(([kind, seconds]) => {
+    const rect = `<rect class="${kind}" x="${cursor}" width="${seconds * scale}" height="6"/>`;
+    cursor += seconds * scale;
+    return rect;
+  }).join('');
+  const key = parts.map(([kind, seconds, title]) =>
+    `<span class="${kind}">${title} <b>${seconds ? duration(seconds) : '0 min'}</b></span>`
+  ).join('');
+  const action = state.recovery || point.place === state.query.to ? '' :
+    `<button data-later="${index}" aria-label="${t('Ďalší spoj zo zastávky', 'Later departures from')} ${h(point.name)} ${h(point.platform)}">${t('Ďalší spoj', 'Later departures')}${icon('forward')}</button>`;
+  return `<div class="walk">${icon('walk')}<div class="interchange">
+    <strong>${t('Prestup', 'Change')} ${number} · ${duration(wait)}</strong>
+    <span>${metres} m ${t('vzdušne', 'straight line')}</span>
+    <svg aria-hidden="true" viewBox="0 0 100 6" preserveAspectRatio="none">${bars}</svg>
+    <div class="change-key">${key}</div>
+    ${action}</div></div>`;
+}
+
+function recoveryHeader(state) {
+  if (!state.recovery) return '';
+  const { result, picked, index, extra, query } = state.recovery;
+  const leg = result.journeys[picked].legs[index];
+  const point = leg.stops[0];
+  const choose = readiness.map(n =>
+    `<button data-ready-in="${n}" aria-pressed="${n === extra}">${n ? '+' + n + ' min' : t('Hneď', 'Now')}</button>`
+  ).join('');
+  return `<section class="recovery" aria-labelledby="recovery-title">
+    <div>
+      <button class="restore" data-action="restore">${icon('back')}${t('Späť na pôvodnú cestu', 'Back to original journey')}</button>
+      <h2 id="recovery-title">${h(point.name)} ${platform(point)}</h2>
+      <p>${t('Po zmeškaní spoja', 'After missing')} <b>${h(leg.line.code)} · ${clock(point.dep, query.date)}</b>
+      · ${t('iba z tohto miesta nástupu', 'only from this boarding point')}</p>
+    </div>
+    <div role="group" aria-labelledby="ready-at" class="ready-in">
+      <b id="ready-at">${t('Kedy budete na nástupišti?', 'When will you be at the stop?')}</b>
+      <div>${choose}</div>
+      <small>${t('Čas od zmeškaného odchodu podľa poriadku.', 'Time after the missed scheduled departure.')}</small>
+    </div>
+  </section>`;
+}
+function legView(leg, index, journey, date, number, state) {
   const first = leg.stops[0],
     last = leg.stops.at(-1),
     prev = journey.legs[index - 1],
@@ -156,15 +215,7 @@ function legView(leg, index, journey, date, number) {
       interchange = `<div class="walk through">${icon('arrow')}<div><strong>${t('Zostaňte vo vozidle', 'Stay on board')}</strong>
     ${wait > 0 ? ' · ' + duration(wait) : ''}</div></div>`;
     } else {
-      const move = passage.walk
-        ? t('odhad presunu ', 'estimated walk ') +
-          passage.walk +
-          ' min · ' +
-          passage.metres +
-          ' m ' +
-          t('vzdušne', 'straight line')
-        : t('rovnaké miesto podľa súradníc', 'same coordinates');
-      interchange = `<div class="walk">${icon('walk')}<div><strong>${t('Prestup', 'Change')} ${number} · ${duration(wait)}</strong><span>${move}</span></div></div>`;
+      interchange = transferTimes(journey, index, state, number);
     }
   }
   const boarding = first === last ? '' : stopRow(first, first.dep, date, index === 0 ? 'A' : '');
@@ -188,7 +239,7 @@ export function detail(state) {
   const timeline = journey.legs
     .map((leg, i) => {
       if (leg.change && !leg.change.through) n++;
-      return legView(leg, i, journey, date, n);
+      return legView(leg, i, journey, date, n, state);
     })
     .join('');
   const note = official
@@ -228,8 +279,9 @@ export function detail(state) {
   </figure>
  </div>
  <div class="ride-note">${icon('info')}<div>${note}
-  ${journey.changes ? `<span>${t('Prestupy zahŕňajú odhad presunu a rezervu', 'Changes include an estimated walk and a buffer of')} ${query.minutes} min.</span>` : ''}</div></div>
+  ${journey.changes ? `<span>${t('Čas navyše ostane po odpočítaní odhadu presunu a rezervy. Spoj nemusí počkať.', 'Spare time excludes the estimated walk and your buffer. A connection may not wait.')}</span>` : ''}</div></div>
  <p class="print-only">${t('Nezávislý projekt. Pred cestou si overte spojenie u dopravcu. Písmená a čísla pri zastávkach označujú nástupištia.', 'Independent project. Verify the journey with the operator before travelling. Letters and numbers by stops indicate platforms.')}</p>
+ ${state.recovery ? `<button class="text-btn on-return" data-action="restore">${icon('back')}${t('Späť na pôvodnú cestu', 'Back to original journey')}</button>` : ''}
  <button class="return-results" data-action="back-results">${icon('back')}${t('Späť na spojenia', 'Back to journeys')}</button>`;
 }
 

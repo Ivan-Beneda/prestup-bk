@@ -2086,3 +2086,137 @@ dialog.map {
     --marker: 35px;
   }
 }
+
+/* Elapsed time at the interchange. Numeric labels also work without colour. */
+.walk .interchange {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  gap: 5px 9px;
+  padding: 5px 0;
+}
+.interchange > svg {
+  display: block;
+  width: 100%;
+  height: 6px;
+  border-radius: 2px;
+}
+.interchange .foot { --part: #245984; }
+.interchange .margin { --part: #d2910b; }
+.interchange .left { --part: #218268; }
+.interchange rect { fill: var(--part); }
+.walk .change-key {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 14px;
+  font-size: 13px;
+}
+.change-key span {
+  position: relative;
+  padding-left: 11px;
+}
+.change-key span::before {
+  content: '';
+  position: absolute;
+  top: .42em;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  background: var(--part);
+}
+.change-key b {
+  color: var(--ink);
+  white-space: nowrap;
+}
+.interchange button,
+.recovery .restore {
+  min-height: 33px;
+  padding: 3px 2px;
+  gap: 3px;
+  color: var(--blue);
+  font-size: 14px;
+  font-weight: 650;
+}
+.interchange button:hover,
+.recovery .restore:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.interchange button .icon,
+.recovery .restore .icon {
+  width: 18px;
+  height: 18px;
+}
+.recovery {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px 25px;
+  background: #edf5fd;
+  border-left: 5px solid var(--blue);
+  padding: 12px clamp(14px, 1.8vw, 24px) 18px;
+  margin-bottom: 24px;
+  overflow-wrap: anywhere;
+}
+.recovery h2 {
+  margin: 4px 0;
+  font-size: 24px;
+}
+.recovery h2 .platform { vertical-align: middle; }
+.recovery p,
+.recovery .ready-in b {
+  font-size: 15px;
+}
+.ready-in > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 7px 0;
+}
+.ready-in button {
+  min-height: 38px;
+  padding: 6px 12px;
+  color: var(--deep);
+  background: white;
+  border: 1px solid #769cc1;
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.ready-in button:hover { border-color: var(--blue); }
+.ready-in button[aria-pressed='true'] {
+  color: white;
+  background: var(--blue);
+  border-color: var(--blue);
+}
+.ready-in small { color: #415671; }
+.on-return { margin: 18px 16px 0 0; }
+@media (max-width: 620px) {
+  .walk .change-key { font-size: 12px; column-gap: 10px; }
+  .walk .interchange { padding-block: 0; }
+  .interchange button { min-height: 40px; }
+  .recovery h2 { font-size: 21px; }
+  .ready-in button {
+    min-height: 42px;
+    flex: auto;
+    font-size: 13px;
+    padding: 5px;
+  }
+}
+@media print {
+  .interchange button,
+  .recovery .restore,
+  .recovery .ready-in,
+  .on-return { display: none; }
+  .recovery {
+    margin-bottom: 8pt;
+    padding: 3pt 8pt;
+  }
+  .recovery h2 { font-size: 13pt; }
+  .walk .interchange { padding-block: 0; gap: 3px 8px; }
+  .walk .interchange > svg { display: none; }
+  .change-key span { padding-left: 0; }
+  .change-key span::before { display: none; }
+}

@@ -4,7 +4,13 @@
 
 Kontrola prebehla **12. 12. 2026** na Windows s Node.js 24.22.3, npm 11.6.2, Playwright 1.62.1 a Microsoft Edge 159.0.4402.55.
 
-## Opakovateľné testy bez externých poriadkov
+## Doplnená kontrola 18. 12. 2026
+
+- Prešlo 20 testov v Node.js a 11 scenárov Edge 159.0.4402.55 s lokálnymi dátami. Pridané prípady overili presný bod nástupu, prestupnú rezervu po sekundách, zostávajúci počet prestupov, polnoc a opakovanú hodinu, návrat ku konkrétnemu tlačidlu aj rozpracovaný formulár. Príkazy na spustenie sú uvedené nižšie.
+- Pri šírkach 288, 375, 740, 956, 1110 a 1366 px v slovenčine alebo angličtine prebehlo aj porovnanie troch stavov. Pôvodná cesta, náhradné spojenie a posun o 20 minút boli bez nálezov axe-core v kontrolovaných pravidlách A, AA a odporúčaniach. Obe tlačové zostavy ukážkovej trasy sa zmestili na jednu stranu A4. Ide o vybrané scenáre.
+- Samostatná kontrola v Edge stiahla iba dva súbory GTFS priamo z ArcGIS. V poriadku na 21. 12. 2026 pri trase Stupava, Centrum – Bratislava, Most SNP vyšla linka 219 o 07:06. Pri príchode na Patrónku o 07:30 a odchode linky 37 o 07:33:45 ostalo po trojminútovej rezerve a nulovom odhade chôdze 45 sekúnd. Ďalší odchod z rovnakého bodu bol o 07:40:45. Návrat obnovil pôvodnú cestu. Vyhľadanie ani návrat neodoslali ďalšiu požiadavku mimo zariadenia. Časy sa s novým poriadkom môžu zmeniť.
+
+## Opakovateľné testy bez externých poriadkov k 12. 12. 2026
 
 Z koreňa repozitára pri nainštalovanom Edge spustite nasledujúce príkazy.
 

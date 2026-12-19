@@ -4,7 +4,7 @@
 
 **Ktorým autobusom zo Stupavy stihnem prestup na Patrónke?** Prestup BK porovná spoje regionálnych autobusov a bratislavskej MHD. Pri každej možnosti ukáže odchod, príchod, linky, nástupištia, čas na prestup a odhad presunu. Na preskúmanie trasy slúži schéma zastávok, na cestu si možno vytlačiť vybrané spojenie.
 
-![Stupava, Centrum – Bratislava, Most SNP s prestupom na Patrónke. Ukážka výpočtu pre 14. december 2026.](docs/preview.webp)
+![Stupava, Centrum – Bratislava, Most SNP s prestupom na Patrónke. Ukážka výpočtu pre 21. december 2026.](docs/preview.webp)
 
 [Mobilný pohľad](docs/phone.webp) · [Detail zastávok](docs/diagram.webp) · [Zdroje a metodika](docs/metodika.md) · [Reprodukcia testov](docs/tests.md)
 
@@ -15,11 +15,13 @@
 3. **Zadajte obec alebo zastávku.** Vyhľadávanie rozumie aj textu bez diakritiky, skratke BA a názvu Nivy. Návrh potvrďte kliknutím alebo šípkami a Enterom. Zvoľte dátum, čas, najviac dva prestupy a rezervu navyše k odhadu presunu.
 4. **Porovnajte možnosti.** Každé hľadanie pokrýva šesť hodín odchodov. Pri nočnej ceste znamená `+1` nasledujúci deň. Aj po poslednom dni premávky môžete vyhľadať zostávajúce nočné odchody. Pri jesennom posune hodín rozlíšite prvý výskyt času podľa A (UTC+2) a druhý podľa B (UTC+1). Po otvorení mapy vyberte zastávku zo zoznamu a skontrolujte jej polohu.
 
+5. **Ak spoj zmeškáte, otvorte Ďalší spoj.** Na farebnej osi pri prestupe sú samostatne uvedené odhad chôdze, vami zvolená rezerva a zostávajúci čas. Pri ukážkovej ceste o 07:06 je na prestup sedem minút. Po minúte chôdze a trojminútovej rezerve ostávajú tri minúty. Po zmeškaní spoja o 07:28 sa dá pokračovať o 07:43. Ak budete na nástupišti až o 20 minút neskôr, ďalšia možnosť je o 07:58. Po návrate ostáva zachovaný výber aj otvorené medzizastávky.
+
 ## Čo výsledok znamená
 
 Plánovač spracúva cestovné poriadky. Nezahŕňa vlaky, cestovné, aktuálne meškania ani výluky. Schéma spája súradnice zastávok úsečkami. Čas na prestup je odhad. Prekážky na trase a bezbariérovosť nie sú overené. Pred odchodom si spojenie potvrďte u dopravcu.
 
-Údaje poskytuje [IDS BK](https://www.idsbk.sk/system/open-data/). Spracované údaje MHD pochádzajú od [Dopravného podniku Bratislava, a. s.](https://www.arcgis.com/home/item.html?id=aba12fd2cbac4843bc7406151bc66106) pod licenciou [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). V snímkach obrazovky je výsledok výpočtu z poriadkov skontrolovaných **12. 12. 2026**.
+Údaje poskytuje [IDS BK](https://www.idsbk.sk/system/open-data/). Spracované údaje MHD pochádzajú od [Dopravného podniku Bratislava, a. s.](https://www.arcgis.com/home/item.html?id=aba12fd2cbac4843bc7406151bc66106) pod licenciou [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Snímky obrazovky vznikli **18. 12. 2026** z poriadkov stiahnutých priamo v Edge pre pondelok 21. decembra. Časy ukazujú plánovaný priebeh z konkrétnej verzie dát. [Garancie nadväzností zverejňuje IDS BK](https://www.idsbk.sk/cestovne-poriadky/garancia-nadvaznosti/). Výpočet nepredpokladá, že vodič počká.
 
 Nezávislý portfóliový projekt vytvorený s pomocou AI. IDS BK ani dopravcovia aplikáciu neprevádzkujú.
 

@@ -52,6 +52,15 @@ Prvý priechod spracuje každý spoj odzadu a skúša priame cesty do cieľa. Pr
 
 Výsledok uprednostňuje skorší príchod, neskorší odchod a menej prestupov. Ak iná cesta vo všetkých troch kritériách dosahuje aspoň rovnaké hodnoty, stačí jedna z nich. Pri zhodách má prednosť aj kratší odhad presunu. Zoradenie začína najskorším príchodom. Rozhranie sprístupní najviac 60 možností po štyroch na stranu.
 
+### Ďalší spoj po zmeškanom prestupe
+
+Overenie 18. 12. 2026 vychádza z [otvorených dát IDS BK](https://www.idsbk.sk/system/open-data/), [garancií nadväzností](https://www.idsbk.sk/cestovne-poriadky/garancia-nadvaznosti/) a z rozlíšenia bodu nástupu a názvu stanice v [referencii GTFS](https://gtfs.org/documentation/schedule/reference/#stopstxt). Pri návrhu ovládania sme porovnali aj [plánovač TfL](https://tfl.gov.uk/plan-a-journey/), ktorý rozlišuje rýchlosť cesty, počet prestupov a chôdzu.
+
+- Rozklad času odpočíta od rozdielu plánovaného príchodu a odchodu odhad presunu a zvolenú rezervu. Pri zhode súradníc môže byť odhad nula minút. Ani v takom prípade nemožno vyvodiť, že fyzicky netreba prejsť na iné miesto. Čas navyše je výsledkom výpočtu bez údajov o meškaniach.
+- Po kliknutí na **Ďalší spoj** sa vyhľadá nová cesta do pôvodného cieľa z rovnakého bodu nástupu daného súboru GTFS. Rovnomenné stanice a nástupištia v inom súbore sa nezahrnú. Iný možný spoj z vedľajšieho nástupišťa preto môže chýbať. Výber je obmedzený počtom prestupov, ktorý ostal po pôvodne plánovanom prestupe. Pri priebežnom vozidle sa prestup nespotrebuje.
+- **Hneď** vyberie odchody striktne po zmeškanom spoji. Pri pridaní 5, 10, 20 alebo 30 minút je hraničný odchod zahrnutý. Tento údaj udáva, kedy už cestujúci stojí na nástupišti, preto sa na prvý nástup nepripočítava ďalší presun. Výpočet ide po sekundách aj pri zmene času a po polnoci. Hľadanie pokračuje najviac šesť hodín.
+- Pôvodná cesta a rozbalené detaily zostávajú iba v pamäti karty. Po zmene poriadkov sa výber zruší. Číselný identifikátor bodu sa neprenáša medzi rôznymi verziami dát.
+
 ### Schéma a tlač
 
 Schéma zachováva sever hore. Spája iba polohy navštívených zastávok. Nepoužíva mapové dlaždice ani geometriu ulíc. Farby rozlišujú úseky vybranej cesty. A a B označujú začiatok a koniec, čísla sú prestupy. Nástupište má vlastnú skratku pri názve. Na tlač ide iba vybraná cesta s dátumom, zdrojom a potrebnými prestupmi.

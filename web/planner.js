@@ -82,7 +82,7 @@ function transfer(best, next, passage, at, run) {
 // One reverse pass per allowed boarding. For a fixed alighting time, a
 // binary search finds the best remaining ride leaving *after* the entire
 // change allowance. Later but faster departures can beat an earlier bus.
-function scan(network, chains, from, to, start, firstEnd, end, reserve, rounds) {
+function scan(network, chains, from, to, start, firstEnd, end, reserve, rounds, board) {
   const candidates = [];
   const bridges = new Set();
   for (const { runs } of chains)
@@ -111,7 +111,8 @@ function scan(network, chains, from, to, start, firstEnd, end, reserve, rounds) 
           const arrival = arr[i] + base;
           if (arrival > end) continue;
           const p = feed.stops[stop[i]];
-          const origin = p.group === from && departure < firstEnd;
+          const origin = p.group === from && departure < firstEnd &&
+            (board === undefined || p.global === board);
           if (
             best &&
             (origin || output) &&
@@ -201,6 +202,7 @@ function describe(network, event) {
         const { title } = network.places[p.group];
         stops.push({
           place: p.group,
+          point: p.global,
           title,
           name: p.name,
           platform: p.platform,
@@ -225,7 +227,7 @@ function describe(network, event) {
   return { departure: event.dep, arrival: event.arrival, changes: event.changes, legs };
 }
 
-export function plan(network, { from, to, date, time, changes = 2, minutes = 3, instant }) {
+export function plan(network, { from, to, date, time, changes = 2, minutes = 3, instant, board, notBefore }) {
   if (
     !Number.isInteger(from) ||
     !Number.isInteger(to) ||
@@ -240,11 +242,18 @@ export function plan(network, { from, to, date, time, changes = 2, minutes = 3, 
   if (!instants.length) throw Error('wall-time');
   // A manually entered wall time defaults to its first occurrence. Navigation
   // and "now" can also identify the exact instant in the repeated autumn hour.
-  const start = instants.includes(instant) ? instant : instants[0],
+  const minute = instants.includes(instant) ? instant : instants[0];
+  // A continuation is tied to a boarding point of this particular feed snapshot.
+  if (board !== undefined || notBefore !== undefined) {
+    if (!Number.isInteger(board) || network.platforms[board]?.group !== from ||
+        !Number.isInteger(notBefore) || notBefore < minute || notBefore >= minute + 60)
+      throw Error('boarding-point');
+  }
+  const start = notBefore ?? minute,
     firstEnd = start + windowHours * 3600,
     end = firstEnd + maxDuration;
   const chains = instances(network, date, start, end);
-  const candidates = scan(network, chains, from, to, start, firstEnd, end, minutes * 60, changes + 1);
+  const candidates = scan(network, chains, from, to, start, firstEnd, end, minutes * 60, changes + 1, board);
   const results = pareto(candidates);
   return {
     start,

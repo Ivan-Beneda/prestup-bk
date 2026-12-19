@@ -1,3 +1,4 @@
+import { laterQuery, readiness } from './changes.js';
 import { local, wallTimes } from './clock.js';
 import { indexPlaces } from './places.js';
 import { about, attribution, coverageNotices, shell, sourceBar } from './shell.js';
@@ -20,6 +21,7 @@ const state = {
   result: null,
   page: 0,
   picked: 0,
+  recovery: null,
   token: 0,
   dirty: false,
 };
@@ -63,13 +65,19 @@ function source() {
   $('#attribution').innerHTML = attribution(state.view);
   $('#controls').disabled = !state.view || !!state.phase;
 }
+// The main form stays editable while exploring a missed connection. A return
+// restores the original result, including pagination, without replacing a draft.
+function formQuery() {
+  return state.recovery?.query ?? state.query;
+}
 function edit() {
   issue('');
+  const form = formQuery();
   const dirty =
-    state.query &&
-    (fields.from.get()?.id !== state.query.from ||
-      fields.to.get()?.id !== state.query.to ||
-      ['date', 'time', 'changes', 'minutes'].some((k) => $('#' + k).value !== String(state.query[k])));
+    form &&
+    (fields.from.get()?.id !== form.from ||
+      fields.to.get()?.id !== form.to ||
+      ['date', 'time', 'changes', 'minutes'].some((k) => $('#' + k).value !== String(form[k])));
   state.dirty = !!dirty;
   notices();
 }
@@ -133,7 +141,7 @@ function bind() {
   });
   source();
   if (state.query) {
-    put(state.query);
+    put(formQuery());
     notices();
     if (state.result) render();
     else loading();
@@ -155,7 +163,9 @@ function displayResult(data) {
   if (data.kind === 'failure') {
     $('#connections').removeAttribute('aria-busy');
     $('#connections').innerHTML =
-      `<p class="loading" role="alert">${t('Spojenie sa nepodarilo vypočítať. Skúste inú trasu.', 'Unable to plan the journey. Try another route.')}</p>`;
+      `<p class="loading" role="alert">${t('Spojenie sa nepodarilo vypočítať. Skúste inú trasu.', 'Unable to plan the journey. Try another route.')}</p>` +
+      (state.recovery ? '<button data-action="restore" class="text-btn">' +
+        t('Späť na pôvodnú cestu', 'Back to original journey') + '</button>' : '');
     ready();
     return;
   }
@@ -169,16 +179,21 @@ function displayResult(data) {
       ? t('Počet zobrazených spojení ', 'Journeys shown ') + count
       : t('Spojenie sa nenašlo.', 'No journey found.')
   );
-  if (scrollAfter) jump($('#connections'));
+  if (state.recovery && !scrollAfter)
+    $('[data-ready-in="' + state.recovery.extra + '"]')?.focus({ preventScroll: true });
+  else if (scrollAfter) jump($('#connections'));
   scrollAfter = false;
 }
-function route(query, reveal = false) {
+function route(query, reveal = false, recovery = null) {
+  state.recovery = recovery;
   state.query = { ...query };
   state.result = null;
   state.token++;
-  state.dirty = false;
-  issue('');
-  put(query);
+  if (!recovery) {
+    state.dirty = false;
+    issue('');
+    put(query);
+  }
   notices();
   loading();
   scrollAfter = reveal;
@@ -188,6 +203,30 @@ function route(query, reveal = false) {
     return;
   }
   worker.postMessage({ kind: 'plan', token: state.token, query });
+}
+function continueFrom(index, extra = 0) {
+  if (!state.result || state.phase || !readiness.includes(extra)) return;
+  const { query, result, picked, page } = state;
+  const saved = state.recovery ?? {
+    query, result, picked, page, index,
+    opened: [...document.querySelectorAll('.middle')].map(node => node.open),
+  };
+  const leg = saved.result.journeys[saved.picked]?.legs[saved.index];
+  if (!leg?.change || leg.change.through) return;
+  route(laterQuery(saved, extra), !state.recovery, { ...saved, extra });
+}
+function restoreJourney() {
+  if (!state.recovery) return;
+  const { query, result, picked, page, index, opened } = state.recovery;
+  Object.assign(state, { query, result, picked, page, recovery: null });
+  state.token++;
+  notices();
+  render();
+  document.querySelectorAll('.middle').forEach((node, i) => { node.open = opened[i]; });
+  const button = $('[data-later="' + index + '"]');
+  button?.focus({ preventScroll: true });
+  button?.scrollIntoView({ block: 'center' });
+  announce($('#ride-title').textContent);
 }
 function searchNow(instant) {
   if (!state.view || state.phase) return;
@@ -224,7 +263,7 @@ function currentMinute() {
 }
 function install(view, official, failures) {
   const previous = state.view?.places;
-  const old = state.query;
+  const old = formQuery();
   const examples = recommended(view);
   let initial = examples[0];
   const now = currentMinute();
@@ -426,6 +465,8 @@ app.addEventListener('click', (event) => {
   if (!button || button.disabled) return;
   const data = button.dataset;
   if (data.lang) return language(data.lang);
+  if (data.later !== undefined) return continueFrom(Number(data.later));
+  if (data.readyIn !== undefined) return continueFrom(null, Number(data.readyIn));
   if (data.pick !== undefined) return pick(Number(data.pick));
   if (data.point !== undefined) return selectPoint(button);
   if (data.example !== undefined) {
@@ -489,8 +530,11 @@ app.addEventListener('click', (event) => {
     case 'print':
       window.print();
       break;
+    case 'restore':
+      restoreJourney();
+      break;
     case 'back-results':
-      jump($('#connections'));
+      jump($('[data-pick="' + state.picked + '"]') ?? $('#connections'));
       break;
   }
 });

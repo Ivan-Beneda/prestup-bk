@@ -183,6 +183,36 @@ try {
     }
   );
 
+  await check('Later service at the same stop, keyboard return, preserved draft and print', async ({ page }) => {
+    for (const [width, lang] of [[288, 'sk'], [375, 'en'], [1280, 'en'], [1440, 'sk']]) {
+      await page.setViewportSize({ width, height: 825 });
+      await go(page, lang);
+      await page.locator('.middle summary').first().press('Enter');
+      await page.locator('#time').fill('08:15');
+      const button = page.locator('[data-later="1"]');
+      await button.press('Enter');
+      await ready(page);
+      assert.match(await page.locator('#ride-title').innerText(), /07:43/);
+      assert.match(await page.locator('.recovery').innerText(), /07:28/);
+      await noOverflow(page);
+      await page.locator('[data-ready-in="20"]').press('Enter');
+      await ready(page);
+      assert.match(await page.locator('#ride-title').innerText(), /07:58/);
+      assert.equal(await page.evaluate(() => document.activeElement.dataset.readyIn), '20');
+      await page.locator('[data-lang="' + (lang === 'en' ? 'sk' : 'en') + '"]').click();
+      assert.equal(await page.locator('[data-ready-in="20"]').getAttribute('aria-pressed'), 'true');
+      await noOverflow(page);
+      await validatePrint(page);
+      await page.locator('.restore').press('Enter');
+      assert.ok(await button.evaluate(b => b === document.activeElement));
+      assert.equal(await page.locator('.middle[open]').count(), 1);
+      assert.equal(await page.locator('#time').inputValue(), '08:15');
+      assert.match(await page.locator('#ride-title').innerText(), /07:06/);
+      assert.ok(await page.locator('.edited').isVisible());
+      await noOverflow(page);
+    }
+  });
+
   await check('Keyboard autocomplete, validation and private searches', async ({ page, external }) => {
     await go(page);
     const from = page.locator('#from');
@@ -409,7 +439,8 @@ try {
       await noOverflow(page);
       await click(page, 'close');
       await click(page, 'back-results');
-      assert.equal(await page.evaluate(() => document.activeElement.id), 'connections');
+      assert.equal(await page.evaluate(() => document.activeElement.dataset.pick), '1');
+      assert.equal(await page.locator('.option:focus').getAttribute('aria-pressed'), 'true');
     },
     { hasTouch: true, viewport: { width: 390, height: 844 }, locale: 'en-US' }
   );

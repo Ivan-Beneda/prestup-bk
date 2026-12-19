@@ -7,6 +7,7 @@ import { demo } from '../web/demo.js';
 import { readCSV, readTimetable, readZip } from '../web/timetable.js';
 import { createNetwork, indexPlaces, search, connection } from '../web/places.js';
 import { plan } from '../web/planner.js';
+import { laterQuery, timing } from '../web/changes.js';
 import { fixture, zip } from './fixture.mjs';
 import { listen } from '../server.mjs';
 
@@ -350,4 +351,60 @@ test('static server exposes only public files, including a same-origin worker', 
     assert.equal((await fetch(root + name)).status, 404);
   }
   assert.equal((await fetch(root, { method: 'POST' })).status, 405);
+});
+
+test('A missed transfer starts at exactly the planned GTFS point, after the missed service', async () => {
+  const net = createNetwork([await demo(date)]);
+  const query = { ...regular, to: 8 };
+  const result = plan(net, query);
+  const saved = { query, result, picked: 0, index: 1 };
+  const t = timing(result.journeys[0], 1, query.minutes);
+  assert.deepEqual([t.wait, t.walk, t.buffer, t.spare], [420, 60, 180, 180]);
+  const next = laterQuery(saved);
+  assert.equal(next.changes, 1);
+  assert.equal(next.notBefore, t.point.dep + 1);
+  const after = plan(net, next);
+  assert.equal(local(after.journeys[0].departure).time, '07:43');
+  for (const route of after.journeys) {
+    assert.ok(route.departure > t.point.dep);
+    assert.equal(route.legs[0].stops[0].point, t.point.point);
+  }
+  assert.equal(local(plan(net, laterQuery(saved, 20)).journeys[0].departure).time, '07:58');
+  // A 30-minute offset accepts the departure exactly at the new ready time.
+  assert.equal(local(plan(net, laterQuery(saved, 30)).journeys[0].departure).time, '07:58');
+  assert.throws(() => laterQuery(saved, 90), /readiness/);
+  assert.throws(() => plan(net, { ...next, board: -1 }), /boarding-point/);
+  assert.throws(() => plan(net, { ...next, from: 0 }), /boarding-point/);
+  assert.throws(() => plan(net, { ...next, notBefore: next.instant + 60 }), /boarding-point/);
+});
+
+test('Through vehicles have no transfer timer and do not consume the remaining change limit', async () => {
+  const net = createNetwork([await demo(date)]);
+  const query = { ...regular, from: 1, to: 15 };
+  const result = plan(net, query);
+  const j = result.journeys[0];
+  const saved = { query, result, picked: 0, index: 2 };
+  assert.equal(laterQuery(saved).changes, 0);
+  assert.equal(timing(j, 0, 3), null);
+  j.legs[1].change = { through: true };
+  assert.equal(timing(j, 1, 3), null);
+  assert.equal(laterQuery(saved).changes, 1);
+  assert.throws(() => laterQuery({ ...saved, index: 1 }), /transfer/);
+});
+
+test('A delay crosses the autumn clock fold and midnight on elapsed seconds', async () => {
+  const net = createNetwork([await demo(date)]);
+  const query = { ...regular, to: 8 };
+  const result = plan(net, query);
+  const saved = { query, result, picked: 0, index: 1 };
+  const point = result.journeys[0].legs[1].stops[0];
+  point.dep = wallTimes('2026-10-25', '02:55')[0] + 47;
+  let next = laterQuery(saved, 10);
+  assert.equal(next.time, '02:05');
+  assert.equal(next.instant, wallTimes('2026-10-25', '02:05')[1]);
+  assert.equal(next.notBefore - next.instant, 47);
+  point.dep = wallTimes('2026-12-14', '23:59')[0] + 59;
+  next = laterQuery(saved);
+  assert.equal(next.date, '2026-12-15');
+  assert.equal(next.time, '00:00');
 });

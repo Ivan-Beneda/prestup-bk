@@ -4,6 +4,7 @@ export const sources = Object.freeze({
 });
 export const publicLinks = Object.freeze({
   openData: 'https://www.idsbk.sk/system/open-data/',
+  guarantees: 'https://www.idsbk.sk/cestovne-poriadky/garancia-nadvaznosti/',
   request: 'https://www.idsbk.sk/informacie/zastavky-na-znamenie/',
   official: 'https://www.idsbk.sk/',
   reference: 'https://gtfs.org/documentation/schedule/reference/',
